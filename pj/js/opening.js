@@ -50,9 +50,10 @@ function playOpening(reduced, onReady) {
         canvas.height = height * ratio;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         columns.length = 0;
-        for (let x = 0; x < width; x += 14) {
+        const step = Math.round(14 * ratio);
+        for (let left = 0; left < canvas.width; left += step) {
             columns.push({
-                x, seed: Math.random() * 1000, speed: 90 + Math.random() * 175,
+                x: left / ratio, left, step, seed: Math.random() * 1000, speed: 47 + Math.random() * 91,
                 size: 10 + Math.floor(Math.random() * 5), delay: Math.random() * .25
             });
         }
@@ -63,7 +64,7 @@ function playOpening(reduced, onReady) {
         ctx.fillStyle = '#010705';
         ctx.fillRect(0, 0, width, height);
         const sweep = reveal * (height + 170) * 1.45;
-        for (const { x, seed, speed, size, delay } of columns) {
+        for (const { x, seed, speed, size } of columns) {
             ctx.font = size + 'px Consolas, monospace';
             const offset = seed + time * speed / 1000 + sweep;
             const length = 300 + seed % 235;
@@ -74,33 +75,40 @@ function playOpening(reduced, onReady) {
                     if (y < 0 || y > height + 16) continue;
                     ctx.globalAlpha = brightness * (1 - i / 24) ** 2;
                     ctx.fillStyle = i === 0 ? '#ceffe6' : i < 5 ? '#4dffae' : '#14c977';
-                    const index = Math.floor(seed + 17 * i + head / length + time / 190);
+                    const index = Math.floor(seed + 17 * i + head / length + time / 360);
                     ctx.fillText(glyphs[index % glyphs.length], x, y);
                 }
             }
 
-            // 沿每列下落的前沿擦除画布，透明区域直接露出已加载的横屏封面。
+        }
+
+        // 用整数画布像素擦除相邻列，避免 125% 等缩放比例下残留半透明竖线。
+        if (!reveal) return;
+        ctx.save();
+        const ratio = ctx.getTransform().a;
+        ctx.resetTransform();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'destination-out';
+        for (const { left, step, delay } of columns) {
             if (reveal <= delay) continue;
-            const y = (reveal - delay) * (height + 110) / .75 - 110;
-            ctx.globalAlpha = 1;
-            ctx.globalCompositeOperation = 'destination-out';
-            const fade = ctx.createLinearGradient(0, y, 0, y + 110);
+            const trail = 110 * ratio;
+            const y = (reveal - delay) * (canvas.height + trail) / .75 - trail;
+            const fade = ctx.createLinearGradient(0, y, 0, y + trail);
             fade.addColorStop(0, '#000');
             fade.addColorStop(1, 'transparent');
             ctx.fillStyle = fade;
-            ctx.fillRect(x, 0, 14, height);
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = '#ffefbe';
-            ctx.fillText(glyphs[Math.floor(seed) % glyphs.length], x, y + 60);
+            ctx.fillRect(left, 0, step, canvas.height);
         }
+        ctx.restore();
     }
 
-    // 信号干扰仅用于文字阶段，揭开照片后不再绘制。
+    // 干扰只叠在画布仍有颜色的部分，跟随代码雨一起消失。
     function interfere(time) {
         const pulse = Math.max(0, Math.cos(time / 210)) ** 8;
         const strength = Math.max(1 - time / 520, .22 + .3 * pulse);
         const ratio = canvas.width / width;
         ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
         for (let i = 0; i < 3 + Math.floor(9 * strength); i++) {
             const y = Math.random() * height;
             const strip = 3 + Math.random() * height * .075 * strength;
@@ -134,19 +142,21 @@ function playOpening(reduced, onReady) {
         if (event.key === 'Escape' || event.key === 'Enter') finish();
     }
 
-    // 提示和结果共用进度，让长短不同的八行同时开始、同时结束。
-    const typingDuration = 1600;
+    // 按顺序打完每一行，进度条和文字共用同一段时间。
+    const lineDuration = 1500;
+    const typingDuration = lines.length * lineDuration;
     function printRows(time) {
-        const fraction = Math.min(1, time / typingDuration);
-        lines.forEach(({ node, text }) => {
-            if (node.className === 'complete') return;
-            const count = 1 + Math.floor(fraction * (text.length - 1));
+        lines.forEach(({ node, text }, index) => {
+            const elapsed = time - index * lineDuration;
+            if (elapsed < 0 || node.className === 'complete') return;
+            const count = 1 + Math.floor(Math.min(1, elapsed / lineDuration) * (text.length - 1));
             if (node.textContent.length !== count) node.textContent = text.slice(0, count);
-            node.className = fraction === 1 ? 'complete' : 'active';
+            node.className = elapsed >= lineDuration ? 'complete' : 'active';
         });
     }
 
-    const revealDuration = 3000;
+    const holdDuration = 500;
+    const revealDuration = 5000;
     let completedAt;
     function step(now) {
         if (now - last >= 33) {
@@ -160,11 +170,11 @@ function playOpening(reduced, onReady) {
             const progress = completedAt ? 1 : Math.min(.99, time / typingDuration);
             meter.value = Math.round(progress * 100) + '%';
             boot.style.setProperty('--progress', progress);
-            const reveal = completedAt ? Math.max(0, (now - completedAt - 1500) / revealDuration) : 0;
+            const reveal = completedAt ? Math.max(0, now - completedAt - holdDuration) / revealDuration : 0;
             if (reveal >= 1) return finish();
             if (reveal > 0) boot.classList.add('reveal');
             drawRain(elapsed, reveal);
-            if (reveal === 0) interfere(elapsed);
+            interfere(elapsed);
         }
         frame = requestAnimationFrame(step);
     }
