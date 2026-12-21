@@ -127,6 +127,7 @@
         tick();
         setInterval(tick, 1000);
         document.getElementById('wrap').classList.add('ready');
+        memories.warmAlbum();
         if (reduced) return memories.reveal();
 
         typeText(document.querySelectorAll('#code p'), false);
@@ -229,11 +230,10 @@
         main.hidden = false;
         if (opened) {
             intro.hidden = true;
-            memories.resume();
             return;
         }
         opened = true;
-        memories.startMusic();
+        memories.prepare();
         const canvas = document.getElementById('canvas');
         const tree = createTree(canvas);
         const finish = () => {

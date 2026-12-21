@@ -23,7 +23,7 @@
     cursor: pointer;
     touch-action: manipulation;
 }
-#main button:not([hidden]), #memories button { display: inline-flex; }
+#main button:not([hidden]), #memories button:not([hidden]) { display: inline-flex; }
 .on .quiet, button:not(.on) .playing { display: none; }
 
 #intro h1 { bottom: calc(var(--foot) + 92px); }
@@ -108,6 +108,7 @@
 /* 相册按屏幕可用高度排版，完整显示原片裁切范围。 */
 html:has(#memories[open]) { overflow: hidden; }
 #memories {
+    user-select: none;
     box-sizing: border-box;
     width: 100%;
     height: 100%;
@@ -147,12 +148,44 @@ html:has(#memories[open]) { overflow: hidden; }
     height: 1px;
     background: currentColor;
 }
+.viewer { position: relative; min-height: 0; }
 #stage {
-    user-select: none;
+    height: 100%;
     touch-action: pan-y pinch-zoom;
     cursor: pointer;
     min-width: 0;
 }
+#memories button:disabled { opacity: .42; cursor: wait; }
+#stage[aria-busy="true"] { cursor: wait; }
+#photo-status:not([hidden]) {
+    position: absolute;
+    bottom: 6%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #171516e8;
+    border-radius: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+    font: 14px "Microsoft YaHei", sans-serif;
+    animation: appear .18s .12s both;
+}
+#stage[aria-busy="true"] + #photo-status::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    border: 2px solid #fff5ee55;
+    border-top-color: #ffdbc6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#memories #retry { color: #ffdbc6; padding: 0; }
+#retry .icon { width: 16px; }
+#stage:empty + #photo-status { bottom: 50%; transform: translate(-50%, 50%); }
 .spread {
     display: flex;
     justify-content: center;
@@ -190,7 +223,8 @@ html:has(#memories[open]) { overflow: hidden; }
     .invitation { bottom: 32px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    #memories[open], .spread img, #main .keepsake { animation: none; }
+    #memories[open], .spread img, #main .keepsake,
+    #photo-status:not([hidden]), #stage[aria-busy="true"] + #photo-status::before { animation: none; }
 }
 
 /*

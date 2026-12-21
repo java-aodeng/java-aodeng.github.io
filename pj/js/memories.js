@@ -1,4 +1,10 @@
 const memories = (() => {
+    if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./photo-cache.js').catch(() => {
+            // 无法注册时仍使用浏览器自身的图片缓存。
+        });
+    }
+
     const song = document.getElementById('song');
     const sounds = document.querySelectorAll('.sound');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,7 +14,12 @@ const memories = (() => {
     const stage = document.getElementById('stage');
     const verse = document.getElementById('verse');
     const play = document.getElementById('play');
-    let resumeMusic = false;
+    const prev = document.getElementById('prev');
+    const next = document.getElementById('next');
+    const status = document.getElementById('photo-status');
+    const message = status.querySelector('[role="status"]');
+    const retry = document.getElementById('retry');
+    let busy = false, slowTimer;
 
     function setPlayback(button, playing, label) {
         button.classList.toggle('on', playing);
@@ -21,6 +32,7 @@ const memories = (() => {
     }
 
     async function startMusic() {
+        if (!song.hasAttribute('src')) song.src = song.dataset.src;
         try {
             await song.play();
         } catch {
@@ -51,6 +63,7 @@ const memories = (() => {
     let playing = !reduced;
 
     function arrange() {
+        resetLoad();
         const anchor = pages?.[current].photos[0] || 1;
         pages = chapters.flatMap(chapter => {
             const groups = portrait.matches ? chapter.groups.flat().map(n => [n]) : chapter.groups;
@@ -59,48 +72,127 @@ const memories = (() => {
         current = pages.findIndex(page => page.photos.includes(anchor));
     }
 
+    let pending = new Set();
+    const warmed = new Set();
+    let inFlight = 0;
+
+    // 最多并行预取两张。翻页期间让出带宽，页面隐藏时暂停新请求。
+    function pump() {
+        if (busy || document.hidden || navigator.connection?.saveData) return;
+        while (inFlight < 2 && pending.size) {
+            const n = pending.values().next().value;
+            pending.delete(n);
+            if (warmed.has(n)) continue;
+            warmed.add(n);
+            inFlight++;
+            const image = new Image();
+            image.fetchPriority = 'low';
+            image.onload = image.onerror = event => {
+                if (event.type === 'error') warmed.delete(n);
+                inFlight--;
+                pump();
+            };
+            image.src = photo(n);
+        }
+    }
+
+    function preload(photos) {
+        pending = new Set([...photos, ...pending]);
+        pump();
+    }
+
+    function warmAlbum() {
+        preload(chapters.flatMap(chapter => chapter.groups.flat()));
+    }
+
     function schedule() {
         clearTimeout(timer);
         setPlayback(play, playing, '轮播');
-        if (gallery.open && playing && !document.hidden) {
+        if (gallery.open && playing && !document.hidden && !busy && status.hidden) {
             timer = setTimeout(() => show(current + 1), 6000);
         }
     }
 
-    async function show(index) {
+    // 同一时间只允许一次翻页，所有输入方式都先检查加载状态。
+    function setBusy(value) {
+        busy = value;
+        stage.setAttribute('aria-busy', String(value));
+        prev.disabled = next.disabled = value;
+        for (const chapter of chapters) chapter.button.disabled = value;
+    }
+
+    function resetLoad() {
+        version++;
         clearTimeout(timer);
+        clearTimeout(slowTimer);
+        setBusy(false);
+        status.hidden = true;
+    }
+
+    async function show(index) {
+        if (busy || !gallery.open) return;
+        const target = (index + pages.length) % pages.length;
+        const { chapter, photos } = pages[target];
         const token = ++version;
-        current = (index + pages.length) % pages.length;
-        const { chapter, photos } = pages[current];
+        clearTimeout(timer);
+        setBusy(true);
+        setPlayback(play, playing, '轮播');
+        status.hidden = false;
+        retry.hidden = true;
+        let loaded = 0;
+        const progress = () => {
+            message.textContent = '正在加载第 ' + (target + 1) + ' 页' +
+                (photos.length > 1 ? ' · ' + loaded + ' / ' + photos.length : '');
+        };
+        progress();
+        slowTimer = setTimeout(() => {
+            message.textContent = '第 ' + (target + 1) + ' 页加载较慢';
+            retry.hidden = false;
+        }, 8000);
+        retry.onclick = () => {
+            resetLoad();
+            show(target);
+        };
+
         const sheet = document.createElement('div');
         sheet.className = 'spread';
         const images = photos.map(n => {
             const image = new Image();
             image.alt = chapter.name + ' · ' + pad(n);
             image.draggable = false;
+            image.fetchPriority = 'high';
             image.src = photo(n);
             sheet.append(image);
-            return image;
+            return image.decode().then(() => {
+                if (token !== version) return;
+                loaded++;
+                if (retry.hidden) progress();
+            });
         });
         try {
-            await Promise.all(images.map(image => image.decode()));
+            await Promise.all(images);
         } catch {
             if (token !== version) return;
-            sheet.textContent = '照片未能加载';
+            resetLoad();
+            playing = false;
+            setPlayback(play, false, '轮播');
+            message.textContent = '第 ' + (target + 1) + ' 页加载失败';
+            status.hidden = false;
+            retry.hidden = false;
+            return;
         }
         if (token !== version) return;
+
+        // 照片全部就绪后再一起替换画面、页码和章节。
+        resetLoad();
+        current = target;
+        photos.forEach(n => warmed.add(n));
         stage.replaceChildren(sheet);
         verse.textContent = chapter.line;
         document.getElementById('counter').textContent = pad(current + 1) + ' / ' + pad(pages.length);
         chapters.forEach(item => item.button.setAttribute('aria-current', String(item === chapter)));
         schedule();
-        if (!reduced && !navigator.connection?.saveData) {
-            for (const n of pages[(current + 1) % pages.length].photos) {
-                const next = new Image();
-                next.fetchPriority = 'low';
-                next.src = photo(n);
-            }
-        }
+        preload(pages[(current + 1) % pages.length].photos);
     }
 
     chapters.forEach(chapter => {
@@ -120,8 +212,8 @@ const memories = (() => {
     });
     document.getElementById('to-letter').onclick = () => gallery.close();
     gallery.addEventListener('close', () => {
-        version++;
-        clearTimeout(timer);
+        resetLoad();
+        pump();
     });
     portrait.addEventListener('change', () => {
         if (!gallery.open) return;
@@ -129,16 +221,22 @@ const memories = (() => {
         show(current);
     });
     document.addEventListener('visibilitychange', () => {
+        pump();
         if (gallery.open) schedule();
     });
 
-    document.getElementById('prev').onclick = () => show(current - 1);
-    document.getElementById('next').onclick = () => show(current + 1);
+    prev.onclick = () => show(current - 1);
+    next.onclick = () => show(current + 1);
     play.onclick = () => {
         playing = !playing;
+        if (!busy && !status.hidden) {
+            retry.click();
+            return;
+        }
         schedule();
     };
     gallery.addEventListener('keydown', event => {
+        if (event.repeat) return;
         if (event.key === 'ArrowRight') show(current + 1);
         if (event.key === 'ArrowLeft') show(current - 1);
     });
@@ -150,11 +248,16 @@ const memories = (() => {
         startY = event.clientY;
     });
     stage.addEventListener('pointerup', event => {
+        if (busy) return;
         const dx = event.clientX - startX;
         if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(event.clientY - startY)) {
             show(current + (dx < 0 ? 1 : -1));
         } else if (Math.abs(dx) < 8 && Math.abs(event.clientY - startY) < 8) {
-            play.click();
+            const bounds = stage.getBoundingClientRect();
+            const position = (event.clientX - bounds.left) / bounds.width;
+            if (position < .33) prev.click();
+            else if (position > .67) next.click();
+            else play.click();
         }
     });
 
@@ -169,13 +272,13 @@ const memories = (() => {
     }
 
     return {
-        reveal, startMusic,
-        suspend() {
-            resumeMusic = !song.paused;
-            song.pause();
+        reveal, warmAlbum,
+        prepare() {
+            const first = chapters[0].groups[0];
+            preload(portrait.matches ? [first[0]] : first);
         },
-        resume() {
-            if (resumeMusic) startMusic();
+        suspend() {
+            song.pause();
         }
     };
 })();
