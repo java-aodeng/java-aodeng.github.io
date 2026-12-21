@@ -60,6 +60,8 @@ const memories = (() => {
     ];
     const pad = n => String(n).padStart(2, '0');
     const photo = n => 'photos/' + (covers[n] || 'memory-' + pad(n)) + '.webp';
+    const wideCover = [15, 6, 24, 34];
+    const tallCover = [13, 8, 27, 34];
     let pages, current = 0, version = 0, timer;
     let playing = !reduced;
 
@@ -102,8 +104,18 @@ const memories = (() => {
         pump();
     }
 
+    function prepareCover() {
+        const slides = portrait.matches ? tallCover : wideCover;
+        // 首图已由 HTML 高优先级加载，余下三张按轮播顺序预取。
+        preload(slides.slice(1));
+    }
+
     function warmAlbum() {
-        preload(chapters.flatMap(chapter => chapter.groups.flat()));
+        // 保留尚未完成的封面队列，后续手动翻页仍可将目标页提到最前。
+        for (const chapter of chapters) {
+            for (const n of chapter.groups.flat()) pending.add(n);
+        }
+        pump();
     }
 
     function schedule() {
@@ -282,10 +294,9 @@ const memories = (() => {
     }
 
     return {
-        scenePoint, reveal, warmAlbum,
-        prepare() {
-            const first = chapters[0].groups[0];
-            preload(portrait.matches ? [first[0]] : first);
+        scenePoint, reveal, prepareCover, warmAlbum,
+        coverPhoto(index, vertical) {
+            return photo((vertical ? tallCover : wideCover)[index]);
         },
         suspend() {
             song.pause();

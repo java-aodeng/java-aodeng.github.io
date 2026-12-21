@@ -25,12 +25,11 @@
         picture.dataset.slide = next;
         const source = document.createElement('source');
         source.media = album.querySelector('source').media;
-        const fourth = next === 3;
-        source.srcset = fourth ? 'photos/memory-34.webp' : 'photos/tall-' + (next + 1) + '.webp';
+        source.srcset = memories.coverPhoto(next, true);
         const image = new Image();
         image.alt = '';
         picture.append(source, image);
-        image.src = fourth ? 'photos/memory-34.webp' : 'photos/wide-' + (next + 1) + '.webp';
+        image.src = memories.coverPhoto(next, false);
         try {
             await image.decode();
         } catch {
@@ -135,7 +134,6 @@
         tick();
         setInterval(tick, 1000);
         document.getElementById('wrap').classList.add('ready');
-        memories.warmAlbum();
         if (reduced) return memories.reveal();
 
         typeText(document.querySelectorAll('#code p'));
@@ -225,6 +223,15 @@
         drawStars(now);
     }
 
+    // 提前生成枝干和花朵，但只在拆信后开始绘制。提前点击也复用同一棵树。
+    const canvas = document.getElementById('canvas');
+    let tree;
+    function prepareLetter() {
+        if (tree) return;
+        tree = createTree(canvas);
+        memories.warmAlbum();
+    }
+
     // 星光聚拢后，让树的种子从画面中央出现，移动到原版动画起点后再开始下落。
     function enterLetter() {
         if (intro.hidden || intro.classList.contains('opening')) return;
@@ -239,9 +246,7 @@
             return;
         }
         opened = true;
-        memories.prepare();
-        const canvas = document.getElementById('canvas');
-        const tree = createTree(canvas);
+        prepareLetter();
         const finish = () => {
             intro.hidden = true;
             intro.classList.remove('opening');
@@ -288,6 +293,10 @@
     let typingTimer;
 
     function startCover() {
+        if (!opened) {
+            if (window.requestIdleCallback) window.requestIdleCallback(prepareLetter, { timeout: 500 });
+            else setTimeout(prepareLetter, 0);
+        }
         schedule();
         resize();
         addEventListener('resize', resize);
@@ -315,6 +324,9 @@
     });
 
     setupFullscreen();
+    const firstPhoto = album.querySelector('img');
+    if (firstPhoto.complete) memories.prepareCover();
+    else firstPhoto.addEventListener('load', memories.prepareCover, { once: true });
     playOpening(reduced, startCover);
     terminal.addEventListener('click', event => {
         event.preventDefault();

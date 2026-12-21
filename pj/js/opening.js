@@ -30,80 +30,94 @@ function playOpening(reduced, onReady) {
         return;
     }
 
-    let brief = false;
-    try {
-        const key = 'pj.lastOpening';
-        const now = Date.now();
-        brief = now - Number(localStorage.getItem(key)) < 600000;
-        localStorage.setItem(key, String(now));
-    } catch {
-        // 禁用存储时仍可观看完整片头。
-    }
     intro.inert = true;
-    boot.classList.toggle('brief', brief);
-    const matrix = document.getElementById('matrix');
-    const rain = matrix.getContext('2d');
-    const heart = document.getElementById('cipher').getContext('2d');
-    const caption = document.getElementById('loading-story');
-    const text = caption.textContent;
-    const meter = boot.querySelector('output');
-    const fields = Array.from(boot.querySelectorAll('.decrypt b'), node => ({
-        node, value: node.textContent
-    }));
-    const glyphs = 'ADPJ0138579{}<>#';
-    const randomGlyph = () => glyphs[Math.floor(Math.random() * glyphs.length)];
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
     const columns = [];
-    let frame, last = 0, done = false;
+    const glyphs = '0101ADPJ0308{}<>/+=:;#$%789';
+    const meter = boot.querySelector('output');
+    const firstPhoto = intro.querySelector('#album img');
+    const lines = Array.from(boot.querySelectorAll('.readout span, .readout b'), node => ({
+        node, text: node.textContent
+    }));
+    let width, height, frame, last = 0, done = false;
 
     function resize() {
-        matrix.width = boot.clientWidth;
-        matrix.height = boot.clientHeight;
-        rain.font = '13px Consolas, monospace';
+        width = boot.clientWidth;
+        height = boot.clientHeight;
+        const ratio = Math.min(devicePixelRatio, 2);
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         columns.length = 0;
-        for (let x = 0; x < matrix.width; x += 18) {
-            columns.push({ x, speed: 100 + Math.random() * 270, y: Math.random() * (matrix.height + 390) });
+        for (let x = 0; x < width; x += 14) {
+            columns.push({
+                x, seed: Math.random() * 1000, speed: 90 + Math.random() * 175,
+                size: 10 + Math.floor(Math.random() * 5), delay: Math.random() * .25
+            });
         }
     }
 
-    // 代码雨集中在两侧，在中间给标题和状态文字留出暗区。
-    function drawRain(time, warmth) {
-        const { width, height } = matrix;
-        rain.clearRect(0, 0, width, height);
-        rain.fillStyle = warmth ? '#ffe4a8' : '#5df8bc';
-        for (const column of columns) {
-            const strength = Math.abs(column.x / width - .5) ** 2 * 2.4;
-            const y = (column.y + time * column.speed / 1000) % (height + 390);
-            for (let i = 0; i < 24; i++) {
-                rain.globalAlpha = strength * (1 - i / 24) ** 2;
-                const index = Math.floor(column.x + i * 7 + y / 65);
-                rain.fillText(glyphs[index % glyphs.length], column.x, y - i * 16);
+    function drawRain(time, reveal) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#010705';
+        ctx.fillRect(0, 0, width, height);
+        const sweep = reveal * (height + 170) * 1.45;
+        for (const { x, seed, speed, size, delay } of columns) {
+            ctx.font = size + 'px Consolas, monospace';
+            const offset = seed + time * speed / 1000 + sweep;
+            const length = 300 + seed % 235;
+            const brightness = Math.min(1, .46 + .42 * (seed % 1) + reveal);
+            for (let head = offset % length; head < height + length; head += length) {
+                for (let i = 0; i < 24; i++) {
+                    const y = head - i * 16;
+                    if (y < 0 || y > height + 16) continue;
+                    ctx.globalAlpha = brightness * (1 - i / 24) ** 2;
+                    ctx.fillStyle = i === 0 ? '#ceffe6' : i < 5 ? '#4dffae' : '#14c977';
+                    const index = Math.floor(seed + 17 * i + head / length + time / 190);
+                    ctx.fillText(glyphs[index % glyphs.length], x, y);
+                }
             }
+
+            // 沿每列下落的前沿擦除画布，透明区域直接露出已加载的横屏封面。
+            if (reveal <= delay) continue;
+            const y = (reveal - delay) * (height + 110) / .75 - 110;
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'destination-out';
+            const fade = ctx.createLinearGradient(0, y, 0, y + 110);
+            fade.addColorStop(0, '#000');
+            fade.addColorStop(1, 'transparent');
+            ctx.fillStyle = fade;
+            ctx.fillRect(x, 0, 14, height);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#ffefbe';
+            ctx.fillText(glyphs[Math.floor(seed) % glyphs.length], x, y + 60);
         }
     }
 
-    // 字符按心形曲线分布，起初从乱序位置聚拢，结尾向外散开。
-    const points = Array.from({ length: 1100 }, () => {
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 14.8 * (1 - Math.random() ** 2 * .88);
-        return {
-            x: radius * 16 * Math.sin(angle) ** 3,
-            y: radius * (13 * Math.cos(angle) - 5 * Math.cos(2 * angle)
-                - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)),
-            drift: Math.random() * 2 - 1,
-            glyph: randomGlyph()
-        };
-    });
-
-    function drawHeart(time, warmth, scatter) {
-        heart.clearRect(0, 0, 640, 480);
-        heart.font = '17px Consolas, monospace';
-        const pulse = 1 + .025 * Math.sin(time / 145);
-        for (const dot of points) {
-            const scale = pulse + scatter * (1 + dot.drift);
-            heart.fillStyle = dot.drift > .68 ? '#fff8dc' : warmth ? '#ffd790' : '#41ffb4';
-            heart.globalAlpha = (.63 + .28 * Math.sin(dot.x + time / 160)) * (1 - scatter);
-            heart.fillText(dot.glyph, 315 + dot.x * scale + dot.drift * scatter * 260, 216 - dot.y * scale);
+    // 信号干扰仅用于文字阶段，揭开照片后不再绘制。
+    function interfere(time) {
+        const pulse = Math.max(0, Math.cos(time / 210)) ** 8;
+        const strength = Math.max(1 - time / 520, .22 + .3 * pulse);
+        const ratio = canvas.width / width;
+        ctx.save();
+        for (let i = 0; i < 3 + Math.floor(9 * strength); i++) {
+            const y = Math.random() * height;
+            const strip = 3 + Math.random() * height * .075 * strength;
+            const shift = (Math.random() - .5) * 110 * strength;
+            ctx.globalAlpha = Math.min(.95, strength * 1.8);
+            ctx.drawImage(canvas, 0, y * ratio, canvas.width, strip * ratio, shift, y, width, strip);
+            ctx.globalAlpha = .4 * strength;
+            ctx.fillStyle = i % 3 ? '#25ffcc' : '#ff3981';
+            ctx.fillRect(shift, y, width, 1 + Math.random() * 3);
         }
+        const scan = (time / 1700 % 1) * height;
+        for (let i = 0; i < width * (.35 + .65 * strength); i++) {
+            ctx.globalAlpha = Math.random() * strength;
+            ctx.fillStyle = i % 4 ? '#aaffdf' : '#5dbdff';
+            ctx.fillRect(Math.random() * width, scan + (Math.random() - .5) * 42, 1 + Math.random() * 14, 1);
+        }
+        ctx.restore();
     }
 
     function finish() {
@@ -120,53 +134,45 @@ function playOpening(reduced, onReady) {
         if (event.key === 'Escape' || event.key === 'Enter') finish();
     }
 
-    const firstPhoto = intro.querySelector('#album img');
-    const start = performance.now();
-    function render(now) {
-        const time = now - start;
-        const end = brief ? 1000 : 3500;
-        const warming = brief || time >= 1650;
-        const authorized = time >= (brief ? 670 : 2820);
-        const step = authorized ? 'granted' : warming ? 'guide' : time < 550 ? 'startup' : 'decrypt';
-        const progress = Math.min(1, time / (brief ? 660 : 2800));
-        if (boot.dataset.step !== step) boot.dataset.step = step;
-        boot.classList.toggle('warm', warming);
-        if (step === 'decrypt') {
-            fields.forEach(({ node, value }, i) => {
-                const count = Math.floor((time - 550 - i * 80) / 410 * value.length);
-                node.textContent = Array.from(value, (char, j) => j < count ? char : randomGlyph()).join('');
-            });
-        }
-        if (step === 'guide') {
-            caption.textContent = brief ? text : text.slice(0, 1 + Math.floor((time - 1650) / 48));
-        }
-        meter.value = Math.round(progress * 100) + '%';
-        boot.style.setProperty('--progress', progress);
-        drawRain(time, warming);
-
-        // 给慢网首图一点余量。超时或点按都能继续进入封面。
-        const ready = firstPhoto.complete || time > end + 1800;
-        const fade = brief ? 190 : 380;
-        if (ready && time >= end - fade && !boot.classList.contains('depart')) {
-            boot.classList.add('depart');
-            setTimeout(finish, fade);
-        }
-        const scatter = Math.max(brief ? 0 : 1 - time / 650,
-            ready ? Math.min(1, (time - end + fade) / fade) : 0);
-        drawHeart(time, warming, Math.max(0, scatter));
+    // 提示和结果共用进度，让长短不同的八行同时开始、同时结束。
+    const typingDuration = 1600;
+    function printRows(time) {
+        const fraction = Math.min(1, time / typingDuration);
+        lines.forEach(({ node, text }) => {
+            if (node.className === 'complete') return;
+            const count = 1 + Math.floor(fraction * (text.length - 1));
+            if (node.textContent.length !== count) node.textContent = text.slice(0, count);
+            node.className = fraction === 1 ? 'complete' : 'active';
+        });
     }
 
+    const revealDuration = 3000;
+    let completedAt;
     function step(now) {
         if (now - last >= 33) {
             last = now;
-            render(now);
+            const elapsed = now - start;
+            const time = Math.max(0, elapsed - 520);
+            if (time > 0) printRows(time);
+            if (!completedAt && time >= typingDuration && (firstPhoto.complete || time >= typingDuration + 3000)) {
+                completedAt = now;
+            }
+            const progress = completedAt ? 1 : Math.min(.99, time / typingDuration);
+            meter.value = Math.round(progress * 100) + '%';
+            boot.style.setProperty('--progress', progress);
+            const reveal = completedAt ? Math.max(0, (now - completedAt - 1500) / revealDuration) : 0;
+            if (reveal >= 1) return finish();
+            if (reveal > 0) boot.classList.add('reveal');
+            drawRain(elapsed, reveal);
+            if (reveal === 0) interfere(elapsed);
         }
         frame = requestAnimationFrame(step);
     }
+
     boot.addEventListener('click', finish);
     document.addEventListener('keydown', skip);
     window.addEventListener('resize', resize);
     resize();
-    render(start);
-    frame = requestAnimationFrame(step);
+    const start = performance.now();
+    step(start);
 }

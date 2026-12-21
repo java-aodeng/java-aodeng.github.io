@@ -18,42 +18,14 @@
     <div id="boot" aria-hidden="true">
         <canvas id="matrix"></canvas>
         <div class="sequence">
-            <div class="signal">
-                <canvas id="cipher" width="640" height="480"></canvas>
-                <span class="turn"><svg aria-hidden="true" class="icon orbit" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><svg aria-hidden="true" class="icon device" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>
-            </div>
             <div class="readout">
-                <div class="startup">
-                    <strong>&gt;_ INITIALIZING SYSTEM...</strong>
-                    <span>MEMORY CONNECTED <b>OK</b></span>
-                    <span>PRIVATE ARCHIVE <b>FOUND</b></span>
-                </div>
-                <div class="decrypt">
-                    <strong>&gt;_ DECRYPTING MEMORY...</strong>
-                    <span>AUTHOR <b>低调小熊猫</b></span>
-                    <span>TARGET <b>小杰杰</b></span>
-                    <span>DATE <b>2025.03.08 19:00</b></span>
-                    <span>PHOTOS <b>35</b></span>
-                </div>
-                <div class="guide">
-                    <strong>&gt;_ <span id="loading-story">正在加载我们的故事...</span></strong>
-                    <span class="adapted">已为你适配横屏显示</span>
-                </div>
-                <div class="granted">
-                    <strong>ACCESS GRANTED</strong>
-                    <span>访问已授权</span>
-                </div>
+                <p><span>加载我们的故事...</span><b>加载完毕</b></p>
+                <p><span>安全环境检测中....</span><b>检测完毕</b></p>
+                <p><span>终端设备检测中....</span><b>检测为移动设备</b></p>
+                <p><span>自动适配显示方式中....</span><b>自动适配移动设备横屏展示</b></p>
             </div>
             <div class="meter"><span></span><output>0%</output></div>
         </div>
-        <pre class="source-code"><b>LoveStory</b> story = new LoveStory();
-story.setAuthor("低调小熊猫");
-story.setRecipient("小杰杰");
-story.setStartTime("2025-03-08 19:00");
-
-while (true) {
-    <em>story.loveYou();</em>
-}</pre>
     </div>
     <section id="intro" aria-label="婚纱照与来信">
         <div id="album" aria-hidden="true">

@@ -1,106 +1,75 @@
-/* 盖在真实封面上，照片和动画并行加载。 */
+/* 画布在列与列之间依次变透明，露出下方已经加载好的封面。 */
 #boot {
-    --accent: #75ffcb;
+    --accent: #64ffae;
     position: fixed;
     inset: 0;
     z-index: 5;
     display: grid;
     place-items: center;
-    background-color: #020b0c;
-    color: #b4d7cd;
-    font: 14px/1.65 Consolas, "Courier New", monospace;
+    background: #010705;
+    color: #f1fff8;
+    font: 14px/1.6 Consolas, "Courier New", "Microsoft YaHei", monospace;
     overflow: hidden;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color .8s, opacity .38s;
-}
-#boot::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    width: 100%;
-    height: 2px;
-    background: #b9ffe5;
-    box-shadow: 0 0 14px var(--accent);
-    animation: power-on .38s ease-out both;
-}
-@keyframes power-on {
-    from { transform: scaleX(0); }
-    50% { transform: scaleX(1); }
-    to { opacity: 0; transform: translateY(-32vh); }
 }
 #matrix {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    pointer-events: none;
 }
 .sequence {
     position: relative;
-    width: min(82%, 318px);
-    text-align: center;
+    width: min(88%, 360px);
+    text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000;
+    transition: opacity .28s;
 }
-.signal {
-    position: relative;
-    margin-bottom: 24px;
+.readout p {
+    margin: 0;
+    white-space: nowrap;
 }
-#cipher {
+.readout span, .readout b {
     display: block;
-    width: min(100%, 38vh);
-    margin: auto;
-    transition: opacity .3s;
+    min-height: 1.6em;
+    visibility: hidden;
 }
-.readout { height: 146px; display: grid; }
-.readout > div {
-    display: none;
-    grid-area: 1 / 1;
-    text-align: left;
-}
-.readout strong {
-    color: var(--accent);
-    display: block;
-    font-size: 18px;
-    line-height: 1.5;
-    margin-bottom: 14px;
-    text-shadow: 0 0 14px #65ffcd60;
-}
-.startup span, .decrypt span { display: flex; justify-content: space-between; }
-.readout b { color: #eefff8; font-weight: 400; }
-#boot[data-step="startup"] .startup,
-#boot[data-step="decrypt"] .decrypt,
-#boot[data-step="guide"] .guide,
-#boot[data-step="granted"] .granted { display: block; }
-.readout .guide, .readout .granted {
-    text-align: center;
-    align-self: center;
-    color: #ffecd3;
-}
-.guide strong { font: 20px "Microsoft YaHei", sans-serif; }
-.guide strong::after {
-    content: "";
+.readout span::before, .readout b::before {
+    content: ">_";
     display: inline-block;
-    height: 1em;
-    width: .44em;
-    margin-left: .2em;
-    background: var(--accent);
-    vertical-align: -.12em;
-    animation: blink .7s steps(1) infinite;
+    width: 1.8em;
+    color: var(--accent);
 }
-.granted strong { font-size: 27px; }
+.readout .active, .readout .complete { visibility: visible; }
+.readout .active::after {
+    content: "";
+    margin-left: 3px;
+    display: inline-block;
+    width: .48em;
+    height: 1em;
+    vertical-align: -.12em;
+    background: var(--accent);
+    animation: blink .68s steps(1) infinite;
+}
+.readout b {
+    color: var(--accent);
+    font-weight: 400;
+    text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 10px #06452a;
+}
 .meter {
+    margin-top: 14px;
     display: flex;
     align-items: center;
     gap: 16px;
     color: var(--accent);
-    font-size: 13px;
+    font-size: 12px;
 }
 .meter output { width: 4ch; text-align: right; }
 .meter span {
     flex: 1;
     height: 4px;
-    background: #fff2;
+    background: #96ffcb33;
     mask-image: repeating-linear-gradient(90deg, black 0 7px, transparent 7px 10px);
 }
 .meter span::before {
@@ -111,44 +80,13 @@
     transform-origin: left;
     transform: scaleX(var(--progress, 0));
 }
-.source-code {
-    position: absolute;
-    left: 5%;
-    bottom: 9%;
-    font: 14px/1.5 Consolas, monospace;
-    margin: 0;
-    color: #82ccbb;
-    text-shadow: 0 1px 6px #020708;
-    opacity: 0;
-}
-.source-code em { font-style: normal; color: #ffe7b2; }
-#boot[data-step="decrypt"] .source-code {
-    animation: code-in .45s steps(8) both;
-}
-@keyframes code-in {
-    from { clip-path: inset(0 0 100%); opacity: .4; }
-    to { clip-path: inset(0); opacity: 1; }
-}
-#boot[data-step="decrypt"] .readout strong {
-    animation: sync-signal .32s steps(1);
-}
-@keyframes sync-signal {
-    25% { transform: translateX(-3px); text-shadow: 4px 0 #fb517a; }
-    65% { transform: translateX(2px); text-shadow: -4px 0 #58dffc; }
-}
-#boot.warm {
-    --accent: #ffe1ae;
-    background-color: #100c0abd;
-}
-#boot.depart { opacity: 0; }
-#boot + #intro { filter: blur(9px); }
-#intro { transition: filter .5s; }
+#boot.reveal { background: transparent; }
+#boot.reveal .sequence { opacity: 0; }
 #boot + #intro .current img, #boot + #intro #segments button::after {
     animation-play-state: paused;
 }
-.turn, .adapted { display: none; }
 
-/* 竖握时抵消外层的横向旋转，先让入场提示正对读者。 */
+/* 手机竖握时片头正向阅读，只有底下的婚纱照横向显示。 */
 @media (orientation: portrait) and (max-width: 600px) {
     #boot {
         width: 100vw;
@@ -157,60 +95,15 @@
         transform: translateY(100vw) rotate(-90deg);
         transform-origin: top left;
     }
-    #boot[data-step="guide"] .turn {
-        display: grid;
-        position: absolute;
-        inset: 0;
-        place-items: center;
-        color: var(--accent);
-    }
-    #boot[data-step="guide"] #cipher { opacity: .1; }
-    .adapted { display: block; font: 15px "Microsoft YaHei", sans-serif; }
-    .turn .icon { position: absolute; }
-    .turn .orbit { width: 116px; height: 116px; stroke-width: .36; }
-    .turn .device {
-        width: 74px;
-        height: 74px;
-        stroke-width: 1;
-        animation: turn-phone .85s ease both;
-    }
-    @keyframes turn-phone { to { transform: rotate(-90deg); } }
+    #boot { font-size: 13px; }
+    .sequence { width: min(90%, 324px); }
 }
-@media (max-width: 1130px) {
-    .source-code {
-        left: 50%;
-        bottom: 4%;
-        transform: translateX(-50%);
-        font-size: 12px;
-    }
+@media (max-width: 360px), (max-height: 480px) {
+    #boot { font-size: 12px; }
+    .sequence { max-width: 300px; }
+    .meter { font-size: 11px; }
 }
-@media (max-width: 1130px) and (max-height: 770px) {
-    #boot[data-step="decrypt"] .source-code {
-        position: absolute;
-        left: 50%;
-        bottom: 50%;
-        transform: translate(-50%, -48px);
-        font-size: 11px;
-    }
-    #boot[data-step="decrypt"] #cipher { visibility: hidden; }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-    .sequence {
-        width: min(92%, 670px);
-        display: grid;
-        grid-template-columns: 44% 52%;
-        column-gap: 4%;
-        align-items: center;
-    }
-    .signal { margin: 0; grid-row: span 2; }
-    #cipher { width: min(100%, 60vh); }
-    .source-code { left: 25%; bottom: 50%; }
-    #boot[data-step="decrypt"] .source-code { left: 25%; transform: translate(-50%, 50%); }
-    .readout { font-size: 12px; height: 130px; }
-    .readout strong { font-size: 16px; }
-}
-#boot.brief .device { animation-duration: .52s; }
-#boot.brief { transition-duration: .45s, .19s; }
+
 #nickname::after {
     content: "";
     display: inline-block;
