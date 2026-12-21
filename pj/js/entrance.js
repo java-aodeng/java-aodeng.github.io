@@ -138,11 +138,11 @@
         memories.warmAlbum();
         if (reduced) return memories.reveal();
 
-        typeText(document.querySelectorAll('#code p'), false);
+        typeText(document.querySelectorAll('#code p'));
     }
 
     // 保留原文换行和占位，逐字显现时只移动光标，不重排页面。
-    function typeText(blocks, nickname) {
+    function typeText(blocks) {
         if (reduced) return;
         const letters = [];
         for (const block of blocks) {
@@ -166,23 +166,19 @@
             if (index > 1) letters[index - 2].classList.remove('typing');
             letter.className = 'typing';
             if (index === letters.length) {
-                if (!nickname) {
-                    setTimeout(() => letter.classList.remove('typing'), 1700);
-                    memories.reveal();
-                }
+                setTimeout(() => letter.classList.remove('typing'), 1700);
+                memories.reveal();
                 return;
             }
             const next = letters[index];
-            let pause = nickname ? 185 : 68;
-            if (!nickname) {
-                if (letter.parentNode.classList.contains('wish')) pause = 108;
-                if (letter.textContent === '，') pause += 230;
-                if (next.parentNode !== letter.parentNode) pause += 480;
-                else if (next.previousSibling !== letter) pause += letter.textContent === '…' ? 950 : 300;
-            }
+            let pause = 68;
+            if (letter.parentNode.classList.contains('wish')) pause = 108;
+            if (letter.textContent === '，') pause += 230;
+            if (next.parentNode !== letter.parentNode) pause += 480;
+            else if (next.previousSibling !== letter) pause += letter.textContent === '…' ? 950 : 300;
             setTimeout(typeNext, pause);
         }
-        setTimeout(typeNext, nickname ? 190 : 480);
+        setTimeout(typeNext, 480);
     }
 
     async function growTree(tree) {
@@ -232,6 +228,7 @@
     // 星光聚拢后，让树的种子从画面中央出现，移动到原版动画起点后再开始下落。
     function enterLetter() {
         if (intro.hidden || intro.classList.contains('opening')) return;
+        clearTimeout(typingTimer);
         clearTimeout(timer);
         request++;
         cancelAnimationFrame(frame);
@@ -286,22 +283,39 @@
         requestAnimationFrame(transition);
     }
 
+    const nickname = document.getElementById('nickname');
+    const name = nickname.textContent;
+    let typingTimer;
+
+    function startCover() {
+        schedule();
+        resize();
+        addEventListener('resize', resize);
+        if (reduced) return;
+        frame = requestAnimationFrame(draw);
+        let length = 0;
+        let deleting = false;
+        function typeName() {
+            nickname.textContent = name.slice(0, length);
+            if (length === name.length) deleting = true;
+            if (!length) deleting = false;
+            const pause = length === name.length ? 3000 : !length ? 600 : deleting ? 90 : 180;
+            length += deleting ? -1 : 1;
+            typingTimer = setTimeout(typeName, pause);
+        }
+        typeName();
+    }
+
     document.getElementById('cover-back').addEventListener('click', () => {
         memories.suspend();
         main.hidden = true;
         intro.hidden = false;
-        resize();
-        addEventListener('resize', resize);
-        if (!reduced) frame = requestAnimationFrame(draw);
-        schedule();
+        startCover();
         terminal.focus({ preventScroll: true });
     });
 
-    schedule();
-    typeText([document.getElementById('nickname')], true);
-    resize();
-    addEventListener('resize', resize);
-    if (!reduced) frame = requestAnimationFrame(draw);
+    setupFullscreen();
+    playOpening(reduced, startCover);
     terminal.addEventListener('click', event => {
         event.preventDefault();
         if (swiped && event.detail) return;

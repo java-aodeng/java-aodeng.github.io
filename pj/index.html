@@ -7,12 +7,54 @@
     <link rel="canonical" href="https://aodeng.cc/pj/">
     <link type="text/css" rel="stylesheet" href="css/default.css">
     <link rel="stylesheet" href="css/memories.css">
+    <link rel="stylesheet" href="css/opening.css">
 
     <script defer src="js/love.js"></script>
     <script defer src="js/memories.js"></script>
+    <script defer src="js/opening.js"></script>
     <script defer src="js/entrance.js"></script>
 </head>
 <body>
+    <div id="boot" aria-hidden="true">
+        <canvas id="matrix"></canvas>
+        <div class="sequence">
+            <div class="signal">
+                <canvas id="cipher" width="640" height="480"></canvas>
+                <span class="turn"><svg aria-hidden="true" class="icon orbit" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><svg aria-hidden="true" class="icon device" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>
+            </div>
+            <div class="readout">
+                <div class="startup">
+                    <strong>&gt;_ INITIALIZING SYSTEM...</strong>
+                    <span>MEMORY CONNECTED <b>OK</b></span>
+                    <span>PRIVATE ARCHIVE <b>FOUND</b></span>
+                </div>
+                <div class="decrypt">
+                    <strong>&gt;_ DECRYPTING MEMORY...</strong>
+                    <span>AUTHOR <b>低调小熊猫</b></span>
+                    <span>TARGET <b>小杰杰</b></span>
+                    <span>DATE <b>2025.03.08 19:00</b></span>
+                    <span>PHOTOS <b>35</b></span>
+                </div>
+                <div class="guide">
+                    <strong>&gt;_ <span id="loading-story">正在加载我们的故事...</span></strong>
+                    <span class="adapted">已为你适配横屏显示</span>
+                </div>
+                <div class="granted">
+                    <strong>ACCESS GRANTED</strong>
+                    <span>访问已授权</span>
+                </div>
+            </div>
+            <div class="meter"><span></span><output>0%</output></div>
+        </div>
+        <pre class="source-code"><b>LoveStory</b> story = new LoveStory();
+story.setAuthor("低调小熊猫");
+story.setRecipient("小杰杰");
+story.setStartTime("2025-03-08 19:00");
+
+while (true) {
+    <em>story.loveYou();</em>
+}</pre>
+    </div>
     <section id="intro" aria-label="婚纱照与来信">
         <div id="album" aria-hidden="true">
             <picture data-slide="0" class="current">
@@ -23,7 +65,12 @@
         <canvas id="stars" aria-hidden="true"></canvas>
         <header class="console-line">
             <span><b>&gt;_</b> <span id="nickname">低调小熊猫</span></span>
-            <time datetime="2025-03-08T19:00">2025.03.08 &nbsp;19:00</time>
+            <span class="stamp">
+                <time datetime="2025-03-08T19:00">2025.03.08 &nbsp;19:00</time>
+                <button type="button" id="fullscreen" hidden title="进入全屏" aria-label="进入全屏">
+                    <svg aria-hidden="true" class="icon expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg aria-hidden="true" class="icon collapse" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+                </button>
+            </span>
         </header>
         <a id="terminal" href="#main" draggable="false" aria-label="打开给小杰杰的一封信">
             <h1>给小杰杰的一封信</h1>

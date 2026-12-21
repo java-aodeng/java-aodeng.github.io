@@ -1,0 +1,241 @@
+/* 盖在真实封面上，照片和动画并行加载。 */
+#boot {
+    --accent: #75ffcb;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    background-color: #020b0c;
+    color: #b4d7cd;
+    font: 14px/1.65 Consolas, "Courier New", monospace;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .8s, opacity .38s;
+}
+#boot::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: 2px;
+    background: #b9ffe5;
+    box-shadow: 0 0 14px var(--accent);
+    animation: power-on .38s ease-out both;
+}
+@keyframes power-on {
+    from { transform: scaleX(0); }
+    50% { transform: scaleX(1); }
+    to { opacity: 0; transform: translateY(-32vh); }
+}
+#matrix {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.sequence {
+    position: relative;
+    width: min(82%, 318px);
+    text-align: center;
+}
+.signal {
+    position: relative;
+    margin-bottom: 24px;
+}
+#cipher {
+    display: block;
+    width: min(100%, 38vh);
+    margin: auto;
+    transition: opacity .3s;
+}
+.readout { height: 146px; display: grid; }
+.readout > div {
+    display: none;
+    grid-area: 1 / 1;
+    text-align: left;
+}
+.readout strong {
+    color: var(--accent);
+    display: block;
+    font-size: 18px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    text-shadow: 0 0 14px #65ffcd60;
+}
+.startup span, .decrypt span { display: flex; justify-content: space-between; }
+.readout b { color: #eefff8; font-weight: 400; }
+#boot[data-step="startup"] .startup,
+#boot[data-step="decrypt"] .decrypt,
+#boot[data-step="guide"] .guide,
+#boot[data-step="granted"] .granted { display: block; }
+.readout .guide, .readout .granted {
+    text-align: center;
+    align-self: center;
+    color: #ffecd3;
+}
+.guide strong { font: 20px "Microsoft YaHei", sans-serif; }
+.guide strong::after {
+    content: "";
+    display: inline-block;
+    height: 1em;
+    width: .44em;
+    margin-left: .2em;
+    background: var(--accent);
+    vertical-align: -.12em;
+    animation: blink .7s steps(1) infinite;
+}
+.granted strong { font-size: 27px; }
+.meter {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--accent);
+    font-size: 13px;
+}
+.meter output { width: 4ch; text-align: right; }
+.meter span {
+    flex: 1;
+    height: 4px;
+    background: #fff2;
+    mask-image: repeating-linear-gradient(90deg, black 0 7px, transparent 7px 10px);
+}
+.meter span::before {
+    content: "";
+    display: block;
+    background: currentColor;
+    height: 100%;
+    transform-origin: left;
+    transform: scaleX(var(--progress, 0));
+}
+.source-code {
+    position: absolute;
+    left: 5%;
+    bottom: 9%;
+    font: 14px/1.5 Consolas, monospace;
+    margin: 0;
+    color: #82ccbb;
+    text-shadow: 0 1px 6px #020708;
+    opacity: 0;
+}
+.source-code em { font-style: normal; color: #ffe7b2; }
+#boot[data-step="decrypt"] .source-code {
+    animation: code-in .45s steps(8) both;
+}
+@keyframes code-in {
+    from { clip-path: inset(0 0 100%); opacity: .4; }
+    to { clip-path: inset(0); opacity: 1; }
+}
+#boot[data-step="decrypt"] .readout strong {
+    animation: sync-signal .32s steps(1);
+}
+@keyframes sync-signal {
+    25% { transform: translateX(-3px); text-shadow: 4px 0 #fb517a; }
+    65% { transform: translateX(2px); text-shadow: -4px 0 #58dffc; }
+}
+#boot.warm {
+    --accent: #ffe1ae;
+    background-color: #100c0abd;
+}
+#boot.depart { opacity: 0; }
+#boot + #intro { filter: blur(9px); }
+#intro { transition: filter .5s; }
+#boot + #intro .current img, #boot + #intro #segments button::after {
+    animation-play-state: paused;
+}
+.turn, .adapted { display: none; }
+
+/* 竖握时抵消外层的横向旋转，先让入场提示正对读者。 */
+@media (orientation: portrait) and (max-width: 600px) {
+    #boot {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        transform: translateY(100vw) rotate(-90deg);
+        transform-origin: top left;
+    }
+    #boot[data-step="guide"] .turn {
+        display: grid;
+        position: absolute;
+        inset: 0;
+        place-items: center;
+        color: var(--accent);
+    }
+    #boot[data-step="guide"] #cipher { opacity: .1; }
+    .adapted { display: block; font: 15px "Microsoft YaHei", sans-serif; }
+    .turn .icon { position: absolute; }
+    .turn .orbit { width: 116px; height: 116px; stroke-width: .36; }
+    .turn .device {
+        width: 74px;
+        height: 74px;
+        stroke-width: 1;
+        animation: turn-phone .85s ease both;
+    }
+    @keyframes turn-phone { to { transform: rotate(-90deg); } }
+}
+@media (max-width: 1130px) {
+    .source-code {
+        left: 50%;
+        bottom: 4%;
+        transform: translateX(-50%);
+        font-size: 12px;
+    }
+}
+@media (max-width: 1130px) and (max-height: 770px) {
+    #boot[data-step="decrypt"] .source-code {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        transform: translate(-50%, -48px);
+        font-size: 11px;
+    }
+    #boot[data-step="decrypt"] #cipher { visibility: hidden; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .sequence {
+        width: min(92%, 670px);
+        display: grid;
+        grid-template-columns: 44% 52%;
+        column-gap: 4%;
+        align-items: center;
+    }
+    .signal { margin: 0; grid-row: span 2; }
+    #cipher { width: min(100%, 60vh); }
+    .source-code { left: 25%; bottom: 50%; }
+    #boot[data-step="decrypt"] .source-code { left: 25%; transform: translate(-50%, 50%); }
+    .readout { font-size: 12px; height: 130px; }
+    .readout strong { font-size: 16px; }
+}
+#boot.brief .device { animation-duration: .52s; }
+#boot.brief { transition-duration: .45s, .19s; }
+#nickname::after {
+    content: "";
+    display: inline-block;
+    height: 1em;
+    width: .48em;
+    margin-left: 2px;
+    vertical-align: -.15em;
+    background: #ffe1ac;
+    animation: blink .9s steps(1) infinite;
+}
+#intro .console-line { z-index: 1; align-items: center; }
+.stamp { display: flex; align-items: center; gap: 10px; }
+#fullscreen {
+    pointer-events: auto;
+    padding: 10px;
+    margin: -10px;
+    margin-left: -6px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: inherit;
+}
+#fullscreen .icon { width: 18px; height: 18px; display: block; }
+#fullscreen[aria-pressed="true"] .expand, #fullscreen[aria-pressed="false"] .collapse { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    #boot, #nickname::after { display: none; }
+    #intro { transition: none; }
+}
