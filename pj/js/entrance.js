@@ -24,7 +24,7 @@
         const picture = document.createElement('picture');
         picture.dataset.slide = next;
         const source = document.createElement('source');
-        source.media = '(orientation: portrait)';
+        source.media = album.querySelector('source').media;
         const fourth = next === 3;
         source.srcset = fourth ? 'photos/memory-34.webp' : 'photos/tall-' + (next + 1) + '.webp';
         const image = new Image();
@@ -57,16 +57,24 @@
         if (event.key === 'ArrowRight') changePhoto(active + 1);
     });
 
-    let startX, startY, swiped = false;
+    let start, swiped = false;
     terminal.addEventListener('pointerdown', event => {
+        if (!event.isPrimary) return;
         terminal.setPointerCapture(event.pointerId);
-        startX = event.clientX;
-        startY = event.clientY;
+        start = memories.scenePoint(terminal, event);
         swiped = false;
     });
     terminal.addEventListener('pointerup', event => {
-        const dx = event.clientX - startX;
-        if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(event.clientY - startY)) return;
+        if (!start || !event.isPrimary) return;
+        const end = memories.scenePoint(terminal, event);
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        // 部分手机滑动后的轻点只触发 pointerup，不会补发 click。
+        if (event.pointerType === 'touch' && Math.hypot(dx, dy) < 10) {
+            enterLetter();
+            return;
+        }
+        if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
         swiped = true;
         changePhoto(active + (dx < 0 ? 1 : -1));
     });
@@ -223,6 +231,7 @@
 
     // 星光聚拢后，让树的种子从画面中央出现，移动到原版动画起点后再开始下落。
     function enterLetter() {
+        if (intro.hidden || intro.classList.contains('opening')) return;
         clearTimeout(timer);
         request++;
         cancelAnimationFrame(frame);
@@ -251,9 +260,12 @@
         function transition(now) {
             const t = Math.min(1, (now - clicked) / 1450);
             const from = intro.getBoundingClientRect();
-            const to = canvas.getBoundingClientRect();
-            const x = (from.left + from.width / 2 - to.left) * canvas.width / to.width;
-            const y = (from.top + from.height / 2 - to.top) * canvas.height / to.height;
+            const center = memories.scenePoint(canvas, {
+                clientX: from.left + from.width / 2,
+                clientY: from.top + from.height / 2
+            });
+            const x = center.x * canvas.width / center.width;
+            const y = center.y * canvas.height / center.height;
             const distance = 1 - ease((t - .14) / .86);
             drawStars(now, ease(t * 1.8));
             intro.style.opacity = 1 - ease((t - .15) / .82);
@@ -293,6 +305,6 @@
     terminal.addEventListener('click', event => {
         event.preventDefault();
         if (swiped && event.detail) return;
-        if (!intro.classList.contains('opening')) enterLetter();
+        enterLetter();
     });
 })();

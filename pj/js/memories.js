@@ -8,7 +8,8 @@ const memories = (() => {
     const song = document.getElementById('song');
     const sounds = document.querySelectorAll('.sound');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const portrait = matchMedia('(orientation: portrait)');
+    const portrait = matchMedia(document.querySelector('#album source').media);
+    const rotated = matchMedia('(orientation: portrait) and (max-width: 600px)');
     const gallery = document.getElementById('memories');
     const nav = document.getElementById('chapters');
     const stage = document.getElementById('stage');
@@ -241,20 +242,29 @@ const memories = (() => {
         if (event.key === 'ArrowLeft') show(current - 1);
     });
 
-    let startX, startY;
+    // 手机竖握时页面顺时针旋转，触点要换算回横向画面中的坐标。
+    function scenePoint(element, { clientX, clientY }) {
+        const box = element.getBoundingClientRect();
+        if (rotated.matches) {
+            return { x: clientY - box.top, y: box.right - clientX, width: box.height, height: box.width };
+        }
+        return { x: clientX - box.left, y: clientY - box.top, width: box.width, height: box.height };
+    }
+
+    let start;
     stage.addEventListener('pointerdown', event => {
         stage.setPointerCapture(event.pointerId);
-        startX = event.clientX;
-        startY = event.clientY;
+        start = scenePoint(stage, event);
     });
     stage.addEventListener('pointerup', event => {
-        if (busy) return;
-        const dx = event.clientX - startX;
-        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(event.clientY - startY)) {
+        if (busy || !start) return;
+        const end = scenePoint(stage, event);
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
             show(current + (dx < 0 ? 1 : -1));
-        } else if (Math.abs(dx) < 8 && Math.abs(event.clientY - startY) < 8) {
-            const bounds = stage.getBoundingClientRect();
-            const position = (event.clientX - bounds.left) / bounds.width;
+        } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+            const position = end.x / end.width;
             if (position < .33) prev.click();
             else if (position > .67) next.click();
             else play.click();
@@ -272,7 +282,7 @@ const memories = (() => {
     }
 
     return {
-        reveal, warmAlbum,
+        scenePoint, reveal, warmAlbum,
         prepare() {
             const first = chapters[0].groups[0];
             preload(portrait.matches ? [first[0]] : first);
