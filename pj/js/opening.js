@@ -37,14 +37,18 @@ function playOpening(reduced, onReady) {
     const glyphs = '0101ADPJ0308{}<>/+=:;#$%789';
     const meter = boot.querySelector('output');
     const firstPhoto = intro.querySelector('#album img');
+    // 兼容没有 UA 设备标识的内置浏览器，避免仅凭窗口宽度误判桌面端。
+    const phone = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)
+        || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
+    if (!phone) boot.querySelector('[data-phone-only]')?.remove();
     const lines = Array.from(boot.querySelectorAll('.readout span, .readout b'), node => ({
         node, text: node.textContent
     }));
     let width, height, frame, last = 0, done = false;
 
     function resize() {
-        width = boot.clientWidth;
-        height = boot.clientHeight;
+        width = canvas.clientWidth;
+        height = canvas.clientHeight;
         const ratio = Math.min(devicePixelRatio, 2);
         canvas.width = width * ratio;
         canvas.height = height * ratio;
@@ -156,7 +160,7 @@ function playOpening(reduced, onReady) {
     }
 
     const holdDuration = 500;
-    const revealDuration = 5000;
+    const revealDuration = 3500;
     let completedAt;
     function step(now) {
         if (now - last >= 33) {
@@ -172,7 +176,10 @@ function playOpening(reduced, onReady) {
             boot.style.setProperty('--progress', progress);
             const reveal = completedAt ? Math.max(0, now - completedAt - holdDuration) / revealDuration : 0;
             if (reveal >= 1) return finish();
-            if (reveal > 0) boot.classList.add('reveal');
+            if (reveal > 0 && !boot.classList.contains('reveal')) {
+                boot.classList.add('reveal');
+                if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
+            }
             drawRain(elapsed, reveal);
             interfere(elapsed);
         }

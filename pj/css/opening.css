@@ -31,6 +31,10 @@
     margin: 0;
     white-space: nowrap;
 }
+.readout p:only-child {
+    width: 12em;
+    margin-inline: auto;
+}
 .readout span, .readout b {
     display: block;
     min-height: 1.95em;
@@ -58,6 +62,11 @@
     color: var(--accent);
     font-weight: 500;
     text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px #00502b;
+}
+.readout [data-time] {
+    color: #ffe1ac;
+    font-family: Consolas, "Courier New", monospace;
+    text-shadow: 0 1px 2px #000, 0 0 6px #5c391b;
 }
 .meter {
     margin-top: 14px;
@@ -88,7 +97,17 @@
     animation-play-state: paused;
 }
 
-/* 片头跟随整页横屏，画布沿婚纱照的纵轴向下绘制。 */
+/* 竖握时抵消整页旋转，文字原地淡出，揭幕时只让画布恢复到横屏方向。 */
+@media (orientation: portrait) and (max-width: 600px) {
+    #boot .sequence { transform: rotate(-90deg); }
+    #boot:not(.reveal) #matrix {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        transform-origin: top left;
+        transform: translateY(100vw) rotate(-90deg);
+    }
+}
 @media (max-width: 600px), (max-height: 600px) {
     #boot { font-size: 13px; }
     .meter { font-size: 11px; }
