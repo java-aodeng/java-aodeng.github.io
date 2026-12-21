@@ -214,10 +214,10 @@ body {
     #code p:first-child { font-size: 20px; }
 }
 
-/* 竖屏手机把整页顺时针旋转。原生 dialog 位于浏览器顶层，需要独立旋转。 */
+/* 片头在竖屏下正向显示，揭幕时画布才与封面、情书和顶层相册一起横向展示。 */
 @media (orientation: portrait) and (max-width: 600px) {
     html { overflow: hidden; }
-    body, dialog#memories {
+    #boot.reveal #matrix, #landscape, dialog#memories {
         position: fixed;
         inset: 0 auto auto 0;
         width: 100vh;

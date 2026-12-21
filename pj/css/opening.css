@@ -93,21 +93,10 @@
 }
 #boot.reveal { background: transparent; }
 #boot.reveal .sequence { opacity: 0; }
-#boot + #intro .current img, #boot + #intro #segments button::after {
+#boot + #landscape .current img, #boot + #landscape #segments button::after {
     animation-play-state: paused;
 }
 
-/* 竖握时抵消整页旋转，文字原地淡出，揭幕时只让画布恢复到横屏方向。 */
-@media (orientation: portrait) and (max-width: 600px) {
-    #boot .sequence { transform: rotate(-90deg); }
-    #boot:not(.reveal) #matrix {
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        transform-origin: top left;
-        transform: translateY(100vw) rotate(-90deg);
-    }
-}
 @media (max-width: 600px), (max-height: 600px) {
     #boot { font-size: 13px; }
     .meter { font-size: 11px; }
