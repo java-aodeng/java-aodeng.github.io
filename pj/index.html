@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>ad爱pj</title>
+    <link rel="canonical" href="https://aodeng.cc/pj/">
+    <link type="text/css" rel="stylesheet" href="css/default.css">
+
+    <script defer src="js/love.js"></script>
+    <script defer src="js/entrance.js"></script>
+</head>
+<body>
+    <section id="intro" aria-label="来信">
+        <canvas id="rain" aria-hidden="true"></canvas>
+        <header class="console-line">
+            <span><b>&gt;_</b> 低调小熊猫</span>
+            <time datetime="2025-03-08T19:00">2025.03.08 &nbsp;19:00</time>
+        </header>
+        <a id="terminal" href="#main" aria-label="打开给小杰杰的一封信">
+            <canvas id="flower" width="1200" height="1200" aria-hidden="true"></canvas>
+            <h1>给小杰杰的一封信</h1>
+        </a>
+    </section>
+    <main id="main" hidden>
+        <div id="wrap">
+            <canvas id="canvas" width="1100" height="680" aria-label="开满爱心的无忧树"></canvas>
+            <article id="code">
+                <p>亲爱的小杰杰，希望您永远开心</p>
+                <p>我知道我不会甜言蜜语，但是我会用行动证明一切</p>
+                <p>有时候我们也会有点小矛盾，都会有点小难受<br>但我觉得每一次的小摩擦，都是我们更加深入理解彼此的契机，正如不知道在哪看的一句话一样</p>
+                <p>爱不是从来不争吵，而是即使有分歧，也愿意为了对方变得更加包容和理解</p>
+                <p>最后……<br>愿世间有颗无忧树，愿你我永远同路 :)</p>
+                <p>-- 爱你的人--</p>
+            </article>
+            <div id="clock-box">
+                亲爱的小杰杰，我们在一起已经是……
+                <div id="clock"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function createTree(canvas) {
+            var width = canvas.width, height = canvas.height;
+	        var opts = {
+	            seed: {
+	                x: width / 2 - 20,
+	                color: "rgb(190, 26, 37)",
+	                scale: 2
+	            },
+	            branch: [
+	                [535, 680, 570, 250, 500, 200, 30, 100, [
+	                    [540, 500, 455, 417, 340, 400, 13, 100, [
+	                        [450, 435, 434, 430, 394, 395, 2, 40]
+	                    ]],
+	                    [550, 445, 600, 356, 680, 345, 12, 100, [
+	                        [578, 400, 648, 409, 661, 426, 3, 80]
+	                    ]],
+	                    [539, 281, 537, 248, 534, 217, 3, 40],
+	                    [546, 397, 413, 247, 328, 244, 9, 80, [
+	                        [427, 286, 383, 253, 371, 205, 2, 40],
+	                        [498, 345, 435, 315, 395, 330, 4, 60]
+	                    ]],
+	                    [546, 357, 608, 252, 678, 221, 6, 100, [
+	                        [590, 293, 646, 277, 648, 271, 2, 80]
+	                    ]]
+	                ]]
+	            ],
+	            bloom: {
+	                num: 700,
+	                width: 1080,
+	                height: 650,
+	            },
+	            footer: {
+	                width: 550,
+	                height: 3,
+	                speed: 10,
+	            }
+	        }
+
+            return new Tree(canvas, width, height, opts);
+        }
+    </script>
+</body>
+</html>
