@@ -228,8 +228,8 @@
     let tree;
     function prepareLetter() {
         if (tree) return;
+        memories.preparePhotos();
         tree = createTree(canvas);
-        memories.warmAlbum();
     }
 
     // 星光聚拢后，让树的种子从画面中央出现，移动到原版动画起点后再开始下落。
@@ -293,10 +293,6 @@
     let typingTimer;
 
     function startCover() {
-        if (!opened) {
-            if (window.requestIdleCallback) window.requestIdleCallback(prepareLetter, { timeout: 500 });
-            else setTimeout(prepareLetter, 0);
-        }
         schedule();
         resize();
         addEventListener('resize', resize);
@@ -324,9 +320,8 @@
     });
 
     setupFullscreen();
-    const firstPhoto = album.querySelector('img');
-    if (firstPhoto.complete) memories.prepareCover();
-    else firstPhoto.addEventListener('load', memories.prepareCover, { once: true });
+    // 初始页面只加载封面首图。页面就绪立即预取，避免后台图片延迟首屏 load 事件。
+    window.addEventListener('load', prepareLetter, { once: true });
     playOpening(reduced, startCover);
     terminal.addEventListener('click', event => {
         event.preventDefault();

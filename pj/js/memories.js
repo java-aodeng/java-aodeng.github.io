@@ -34,6 +34,7 @@ const memories = (() => {
 
     async function startMusic() {
         if (!song.hasAttribute('src')) song.src = song.dataset.src;
+        else if (song.error) song.load();
         try {
             await song.play();
         } catch {
@@ -75,27 +76,34 @@ const memories = (() => {
         current = pages.findIndex(page => page.photos.includes(anchor));
     }
 
+    const allPhotos = chapters.flatMap(chapter => chapter.groups.flat());
     let pending = new Set();
     const warmed = new Set();
-    let inFlight = 0;
+    const loading = new Set();
+    const parallel = navigator.connection?.effectiveType?.includes('2g') ? 1 : 3;
 
-    // 最多并行预取两张。翻页期间让出带宽，页面隐藏时暂停新请求。
+    // 首图就绪后按封面、相册顺序填满空闲下载位，翻页期间优先满足用户请求。
     function pump() {
         if (busy || document.hidden || navigator.connection?.saveData) return;
-        while (inFlight < 2 && pending.size) {
+        while (loading.size < parallel && pending.size) {
             const n = pending.values().next().value;
             pending.delete(n);
-            if (warmed.has(n)) continue;
-            warmed.add(n);
-            inFlight++;
+            if (warmed.has(n) || loading.has(n)) continue;
+            loading.add(n);
             const image = new Image();
             image.fetchPriority = 'low';
             image.onload = image.onerror = event => {
-                if (event.type === 'error') warmed.delete(n);
-                inFlight--;
+                loading.delete(n);
+                if (event.type === 'load') warmed.add(n);
                 pump();
             };
             image.src = photo(n);
+        }
+        // 只预缓冲，不自动播放，也不打断提前手动开启的音乐。
+        if (warmed.size === allPhotos.length && !loading.size && !song.hasAttribute('src')) {
+            song.preload = 'auto';
+            song.src = song.dataset.src;
+            song.load();
         }
     }
 
@@ -104,18 +112,9 @@ const memories = (() => {
         pump();
     }
 
-    function prepareCover() {
+    function preparePhotos() {
         const slides = portrait.matches ? tallCover : wideCover;
-        // 首图已由 HTML 高优先级加载，余下三张按轮播顺序预取。
-        preload(slides.slice(1));
-    }
-
-    function warmAlbum() {
-        // 保留尚未完成的封面队列，后续手动翻页仍可将目标页提到最前。
-        for (const chapter of chapters) {
-            for (const n of chapter.groups.flat()) pending.add(n);
-        }
-        pump();
+        preload([...slides.slice(1), ...allPhotos]);
     }
 
     function schedule() {
@@ -294,7 +293,7 @@ const memories = (() => {
     }
 
     return {
-        scenePoint, reveal, prepareCover, warmAlbum,
+        scenePoint, reveal, preparePhotos,
         coverPhoto(index, vertical) {
             return photo((vertical ? tallCover : wideCover)[index]);
         },
