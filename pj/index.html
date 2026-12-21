@@ -6,21 +6,35 @@
 	<title>ad爱pj</title>
     <link rel="canonical" href="https://aodeng.cc/pj/">
     <link type="text/css" rel="stylesheet" href="css/default.css">
+    <link rel="stylesheet" href="css/memories.css">
 
     <script defer src="js/love.js"></script>
+    <script defer src="js/memories.js"></script>
     <script defer src="js/entrance.js"></script>
 </head>
 <body>
-    <section id="intro" aria-label="来信">
-        <canvas id="rain" aria-hidden="true"></canvas>
+    <section id="intro" aria-label="婚纱照与来信">
+        <div id="album" aria-hidden="true">
+            <picture data-slide="0" class="current">
+                <source media="(orientation: portrait)" srcset="photos/tall-1.webp">
+                <img src="photos/wide-1.webp" alt="" fetchpriority="high">
+            </picture>
+        </div>
+        <canvas id="stars" aria-hidden="true"></canvas>
         <header class="console-line">
-            <span><b>&gt;_</b> 低调小熊猫</span>
+            <span><b>&gt;_</b> <span id="nickname">低调小熊猫</span></span>
             <time datetime="2025-03-08T19:00">2025.03.08 &nbsp;19:00</time>
         </header>
-        <a id="terminal" href="#main" aria-label="打开给小杰杰的一封信">
-            <canvas id="flower" width="1200" height="1200" aria-hidden="true"></canvas>
+        <a id="terminal" href="#main" draggable="false" aria-label="打开给小杰杰的一封信">
             <h1>给小杰杰的一封信</h1>
+            <span class="invitation"><svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>拆开来信</span>
         </a>
+        <nav id="segments" aria-label="选择照片">
+            <button type="button" aria-label="暖阳白纱" aria-current="true"></button>
+            <button type="button" aria-label="庭院相依"></button>
+            <button type="button" aria-label="甜蜜合影"></button>
+            <button type="button" aria-label="中式喜服"></button>
+        </nav>
     </section>
     <main id="main" hidden>
         <div id="wrap">
@@ -30,7 +44,7 @@
                 <p>我知道我不会甜言蜜语，但是我会用行动证明一切</p>
                 <p>有时候我们也会有点小矛盾，都会有点小难受<br>但我觉得每一次的小摩擦，都是我们更加深入理解彼此的契机，正如不知道在哪看的一句话一样</p>
                 <p>爱不是从来不争吵，而是即使有分歧，也愿意为了对方变得更加包容和理解</p>
-                <p>最后……<br>愿世间有颗无忧树，愿你我永远同路 :)</p>
+                <p class="wish">最后……<br>愿世间有颗无忧树，愿你我永远同路 :)</p>
                 <p>-- 爱你的人--</p>
             </article>
             <div id="clock-box">
@@ -38,7 +52,35 @@
                 <div id="clock"></div>
             </div>
         </div>
+        <nav id="letter-actions" aria-label="情书">
+            <button type="button" id="cover-back"><svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>封面</button>
+            <button type="button" class="browse"><svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg>相册</button>
+            <button type="button" class="sound" title="播放音乐" aria-label="播放音乐"><svg aria-hidden="true" class="icon playing" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg><svg aria-hidden="true" class="icon quiet" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg></button>
+        </nav>
+        <button type="button" class="browse keepsake" hidden>
+            <span class="prints" aria-hidden="true"></span>
+            翻阅我们的婚纱照 <svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
     </main>
+    <audio id="song" preload="none" loop src="music/forgive.mp3"></audio>
+
+    <dialog id="memories" aria-label="婚纱相册">
+        <header>
+            <button type="button" id="to-letter"><svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>情书</button>
+            <nav id="chapters" aria-label="相册章节"></nav>
+            <button type="button" class="sound" title="播放音乐" aria-label="播放音乐"><svg aria-hidden="true" class="icon playing" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg><svg aria-hidden="true" class="icon quiet" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg></button>
+        </header>
+        <div id="stage"></div>
+        <footer>
+            <p id="verse"></p>
+            <div class="playback">
+                <button type="button" id="prev" title="上一页" aria-label="上一页"><svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+                <button type="button" id="play" title="暂停轮播" aria-label="暂停轮播"><svg aria-hidden="true" class="icon playing" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg><svg aria-hidden="true" class="icon quiet" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></button>
+                <button type="button" id="next" title="下一页" aria-label="下一页"><svg aria-hidden="true" class="icon " viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+            <span id="counter" aria-live="polite"></span>
+        </footer>
+    </dialog>
 
     <script>
         function createTree(canvas) {
