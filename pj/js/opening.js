@@ -37,10 +37,6 @@ function playOpening(reduced, onReady) {
     const glyphs = '0101ADPJ0308{}<>/+=:;#$%789';
     const meter = boot.querySelector('output');
     const firstPhoto = intro.querySelector('#album img');
-    // 兼容没有 UA 设备标识的内置浏览器，避免仅凭窗口宽度误判桌面端。
-    const phone = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)
-        || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
-    if (!phone) boot.querySelector('[data-phone-only]')?.remove();
     const lines = Array.from(boot.querySelectorAll('.readout span, .readout b'), node => ({
         node, text: node.textContent
     }));
